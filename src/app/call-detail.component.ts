@@ -55,6 +55,20 @@ const fmt = (n: number) => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).p
           </section>
         }
 
+        @if (c.idv; as v) {
+          <section class="card idv" aria-labelledby="idv">
+            <div class="card-head"><h2 id="idv">ID verification</h2>
+              <span [class]="'pill ' + (v.result === 'pass' ? 'completed' : 'idv-fail')">{{ v.result === 'pass' ? 'Passed' : 'Failed' }}</span></div>
+            @if (v.reason) { <p class="idv-reason"><sh-icon name="warning" [size]="16"/>{{ v.reason }}</p> }
+            <dl class="idv-list">
+              <div><dt>ID type</dt><dd>{{ v.idType }}</dd></div>
+              <div><dt>Name matches contract</dt><dd [class.bad]="!v.nameMatch">{{ v.nameMatch ? 'Yes' : 'No' }}</dd></div>
+              <div><dt>Selfie matches ID photo</dt><dd [class.bad]="!v.faceMatch">{{ v.faceMatch ? 'Yes' : 'No' }}</dd></div>
+              <div><dt>ID is current</dt><dd [class.bad]="v.expired">{{ v.expired ? 'No, expired' : 'Yes' }}</dd></div>
+            </dl>
+          </section>
+        }
+
         <section class="card" aria-labelledby="ans">
           <div class="card-head"><h2 id="ans">Answers</h2><span class="muted small">What the homeowner saw, and what they said</span></div>
           <ol class="answers-list">
@@ -132,7 +146,7 @@ export class CallDetailComponent implements OnDestroy {
   s = inject(Store);
   labels = STATUS_LABEL;
   fmt = fmt;
-  kindLabel: Record<string, string> = { misunderstood: "Didn't understand", promise: 'Side promise', correction: 'Correction', question: 'Question' };
+  kindLabel: Record<string, string> = { misunderstood: "Didn't understand", promise: 'Side promise', correction: 'Correction', question: 'Question', id: 'ID verification' };
   resolving = signal(false);
   note = '';
   t = signal(0);

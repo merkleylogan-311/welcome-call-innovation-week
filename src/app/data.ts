@@ -12,7 +12,17 @@ export const STATUS_LABEL: Record<Status, string> = {
   'canceled': 'Canceled',
 };
 
-export interface Flag { step: string; kind: 'misunderstood' | 'promise' | 'correction' | 'question'; text: string; }
+export interface Flag { step: string; kind: 'misunderstood' | 'promise' | 'correction' | 'question' | 'id'; text: string; }
+
+// ID verification runs only on surveys that require it, so many calls have none (idv undefined = N/A).
+export interface IdCheck {
+  result: 'pass' | 'fail';
+  idType: string;          // e.g. "Driver's license (AZ)"
+  nameMatch: boolean;
+  faceMatch: boolean;
+  expired: boolean;
+  reason?: string;         // plain-language reason when it failed
+}
 
 export interface Call {
   id: number;
@@ -29,6 +39,7 @@ export interface Call {
   stoppedAt: string | null;
   device: 'Phone' | 'Tablet' | 'Desktop';
   flags: Flag[];
+  idv?: IdCheck;
   resolved?: boolean;
 }
 
@@ -125,7 +136,30 @@ function build(): Call[] {
       financing: 'Sungage loan', status: 'completed', sentDaysAgo: 34, minutes: 4.2, stoppedAt: null, device: 'Desktop', flags: [],
     },
   );
-  return out;
+  return out.map(withIdv);
+}
+
+const ID_DOCS = ["Driver's license", 'State ID', 'Passport'];
+function withIdv(c: Call): Call {
+  const fail = (reason: string, x: Partial<IdCheck>): Call => ({
+    ...c,
+    idv: { result: 'fail', idType: x.idType || `Driver's license (${c.state})`, nameMatch: x.nameMatch ?? true, faceMatch: x.faceMatch ?? true, expired: x.expired ?? false, reason },
+    flags: [...c.flags, { step: 'ID verification', kind: 'id', text: reason }],
+  });
+  const pass = (idType = `Driver's license (${c.state})`): Call => ({ ...c, idv: { result: 'pass', idType, nameMatch: true, faceMatch: true, expired: false } });
+  // Hand-picked examples
+  if (c.id === 2914) return pass("Driver's license (AZ)");
+  if (c.id === 23730) return fail('Name on the ID does not match the contract', { idType: "Driver's license (CA)", nameMatch: false });
+  if (c.id === 11474 || c.id === 766 || c.id === 2861 || c.id === 2795) return c;   // survey had no ID check
+  if (c.status !== 'completed' && c.status !== 'needs-review') return c;
+  const h = (c.id * 2654435761) % 100;
+  if (h < 45) return c;                                  // N/A: this survey doesn't verify ID
+  const doc = ID_DOCS[h % 3] + (h % 3 === 2 ? '' : ` (${c.state})`);
+  if (c.status === 'needs-review' && h > 80) {
+    return h % 2 ? fail('Selfie did not match the photo on the ID', { idType: doc, faceMatch: false })
+                 : fail('ID is expired', { idType: doc, expired: true });
+  }
+  return pass(doc);
 }
 
 export const CALLS: Call[] = build();

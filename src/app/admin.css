@@ -102,6 +102,15 @@ button.kpi:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--blue-200);
 .fk { font: 600 11px/1 var(--font-sans); padding: 5px 8px; border-radius: 999px; white-space: nowrap; }
 .fk.promise { background: var(--status-danger-bg); color: var(--status-danger-text); }
 .fk.misunderstood { background: var(--status-warning-bg); color: var(--status-warning-text); }
+.pill.idv-fail { background: var(--status-danger-bg); color: var(--status-danger-text); }
+.fk.id { background: var(--status-danger-bg); color: var(--status-danger-text); }
+.idv .card-head { justify-content: flex-start; gap: 12px; }
+.idv-reason { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--status-danger-text); font-weight: 600; }
+.idv-list { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; }
+.idv-list dt { font-size: 12px; color: var(--text-secondary, #6b7280); margin-bottom: 4px; }
+.idv-list dd { margin: 0; font-weight: 600; }
+.idv-list dd.bad { color: var(--status-danger-text); }
+@media (max-width: 640px) { .idv-list { grid-template-columns: 1fr; } }
 .fk.correction, .fk.question { background: var(--status-info-bg); color: var(--status-info-text); }
 
 .answers-list { list-style: none; margin: 0; padding: 0; }
