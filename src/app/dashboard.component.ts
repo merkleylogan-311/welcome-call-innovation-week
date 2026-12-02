@@ -53,8 +53,6 @@ import { DecimalPipe } from '@angular/common';
                 <button class="att-row" (click)="s.go('call', c.id)">
                   <span class="pill" [class]="'pill ' + c.status">{{ labels[c.status] }}</span>
                   <span class="who"><strong>{{ c.name }}</strong><span class="muted small">{{ c.city }}, {{ c.state }} · {{ c.rep }}</span></span>
-                  <span class="why">{{ c.flags[0]?.text || ('Stopped at ' + c.stoppedAt + ', ' + c.sentDaysAgo + ' days ago') }}
-                    @if (c.flags.length > 1) { <span class="muted"> +{{ c.flags.length - 1 }} more</span> }</span>
                   <sh-icon name="chevron-right" [size]="16"/>
                 </button>
               </li>
