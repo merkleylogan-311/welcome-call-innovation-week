@@ -13,7 +13,7 @@ import { buildXlsx } from './xlsx';
   <header class="page-head">
     <div><h1>Welcome calls</h1><p class="muted">Flagged calls sort to the top. Open one to review the answers, transcript and recording.</p></div>
     <div class="head-actions">
-      <label class="search"><sh-icon name="search" [size]="16"/>
+      <label class="search wide"><sh-icon name="search" [size]="16"/>
         <input class="inp" placeholder="Search name, city, rep or job type" [value]="s.query()" (input)="s.query.set($any($event.target).value)" aria-label="Search welcome calls"/></label>
     </div>
   </header>
