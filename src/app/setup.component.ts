@@ -1,3 +1,4 @@
+import { SUNLINE_MARK } from './sunline-logo';
 import { Component, computed, inject, signal, effect, untracked, ElementRef, ViewChild, OnDestroy } from '@angular/core';
 import { Store } from './store';
 import { AiService } from './ai.service';
@@ -448,19 +449,19 @@ const FLAG_OPTIONS = ['Something is wrong', "I don't understand", 'No', 'Yes'];
             <!-- inbox row -->
             <p class="client-lbl">In their inbox</p>
             <div class="inbox-row">
-              <span class="sender-av">{{ orgInitials }}</span>
+              <img class="sender-av logo-av" [src]="orgLogo" alt="Sunline Energy logo"/>
               <span class="ir-main"><span class="ir-top"><strong>{{ org }}</strong><span class="muted small">{{ custView() === 'phone' ? '9:41 AM' : 'Today, 9:41 AM' }}</span></span>
                 <strong class="ir-subj">{{ fill(d().email.subject) || '(no subject)' }}</strong>
                 <span class="ir-snip">{{ snippet() }}</span></span>
             </div>
             <p class="client-lbl">When they open it</p>
             <article class="opened">
-              <div class="om-head"><span class="sender-av">{{ orgInitials }}</span>
+              <div class="om-head"><img class="sender-av logo-av" [src]="orgLogo" alt="Sunline Energy logo"/>
                 <span class="om-from"><strong>{{ org }}</strong> <span class="muted small">&lt;welcome&#64;sunline.subhub.app&gt;</span>
                   <span class="muted small">to Jenny Griffith &lt;jgriffith&#64;example.com&gt;</span></span></div>
               <h3 class="om-subj">{{ fill(d().email.subject) || '(no subject)' }}</h3>
               <div class="em">
-                <div class="em-brand"><span class="em-logo">{{ orgInitials }}</span><strong>{{ org }}</strong></div>
+                <div class="em-brand"><img class="em-logo" [src]="orgLogo" alt=""/><span class="em-word"><strong>Sunline</strong> Energy</span></div>
                 <div class="em-body">
                   @for (part of bodyParts(); track $index) {
                     @if (part === LINK) {
@@ -520,6 +521,7 @@ export class SetupComponent implements OnDestroy {
   // full "what the homeowner sees" email preview
   custPreview = signal(false);
   custView = signal<'desktop' | 'phone'>('desktop');
+  orgLogo = SUNLINE_MARK;
   orgInitials = ORG.name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
   snippet = computed(() => this.fill(this.d().email.body.replace(/\{survey_link\}/g, '')).replace(/\s+/g, ' ').trim().slice(0, 110) + '…');
   // Opening the survey draft collapses the left sidebar to make room; closing it puts the sidebar back.

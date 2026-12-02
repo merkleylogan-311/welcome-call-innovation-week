@@ -300,3 +300,8 @@
 /* Edit + delete: vertically centered on the card's right edge */
 .qlist li:not(.editing) { padding-right: 136px; }
 .qlist li:not(.editing) .q-acts { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); }
+
+.sender-av.logo-av { background: none; border-radius: 10px; object-fit: cover; }
+img.em-logo { width: 32px; height: 32px; border-radius: 8px; background: none; display: block; }
+.em-word { font: 500 16px/1 Poppins, sans-serif; color: #ff7a1a; letter-spacing: -.01em; }
+.em-word strong { color: #12284a; font-weight: 700; }
