@@ -128,10 +128,6 @@ const FLAG_OPTIONS = ['Something is wrong', "I don't understand", 'No', 'Yes'];
                 <div class="icard-head"><strong><sh-icon name="email" [size]="16"/>Email to the homeowner</strong>
                   <span class="head-btns"><button class="btn sm ghost" (click)="custView.set('desktop'); custPreview.set(true)" [disabled]="!d().email.body.trim()"><sh-icon name="eye-view" [size]="14"/>Preview</button></span></div>
                 @if (!emailPreview()) {
-                  <label class="fld">Send when
-                    <select class="sel" (change)="patchEmail({ sendWhen: $any($event.target).value })">
-                      @for (w of sendWhen; track w) { <option [value]="w" [selected]="d().email.sendWhen === w">{{ w }}</option> }
-                    </select></label>
                   <label class="fld">Subject<input class="inp" [value]="d().email.subject" (input)="patchEmail({ subject: $any($event.target).value })"/></label>
                   <label class="fld">Message<textarea class="inp" rows="8" #bodyArea [value]="d().email.body" (input)="patchEmail({ body: $any($event.target).value })"></textarea></label>
                   <div class="merge"><span class="muted small">Insert field:</span>
@@ -149,7 +145,7 @@ const FLAG_OPTIONS = ['Something is wrong', "I don't understand", 'No', 'Yes'];
                     }</div>
                 } @else {
                   <div class="mail">
-                    <p class="muted small">From {{ org }} · {{ d().email.sendWhen }}</p>
+                    <p class="muted small">From {{ org }}@if (d().email.sendWhen) { · {{ d().email.sendWhen }} }</p>
                     <p class="mail-subj">{{ fill(d().email.subject) }}</p>
                     <p class="mail-body">@for (part of bodyParts(); track $index) {@if (part === LINK) {<button class="btn primary sm mail-cta" (click)="openCall()"><sh-icon name="video-camera" [size]="16"/>Start my welcome call</button>} @else {{{ part }}}}</p>
                     @if (!hasLink()) { <p class="muted small">Add {{ '{survey_link}' }} to the message to give the homeowner a button that starts the call.</p> }
@@ -319,11 +315,6 @@ const FLAG_OPTIONS = ['Something is wrong', "I don't understand", 'No', 'Yes'];
           <div class="sec-head"><h2>Email to the homeowner</h2>
             <span class="sec-actions">@if (emailApproved()) { <span class="pill completed">Approved</span> }
               <button class="btn sm" (click)="custView.set('desktop'); custPreview.set(true)" [disabled]="!d().email.body.trim()"><sh-icon name="eye-view" [size]="16"/>Preview</button></span></div>
-          <label class="fld">Send when
-            <select class="sel" (change)="patchEmail({ sendWhen: $any($event.target).value })">
-              <option value="" [selected]="!d().email.sendWhen">Choose…</option>
-              @for (w of sendWhen; track w) { <option [value]="w" [selected]="d().email.sendWhen === w">{{ w }}</option> }
-            </select></label>
           <label class="fld">Subject<input class="inp" [value]="d().email.subject" (change)="patchEmail({ subject: $any($event.target).value })"/></label>
           <label class="fld">Message<textarea class="inp" rows="6" [value]="d().email.body" (change)="patchEmail({ body: $any($event.target).value })"></textarea></label>
         </div>
@@ -662,7 +653,7 @@ export class SetupComponent implements OnDestroy {
   } as Record<Stage, string>)[this.stage()]);
   suggestIdx = computed(() => this.suggestTotal() - this.queue().length);
   typeWord = computed(() => this.d().type === 'post-install' ? 'post-install' : 'pre-install');
-  emailReady = computed(() => { const e = this.d().email; return !!(e.subject.trim() && e.body.trim() && e.sendWhen); });
+  emailReady = computed(() => { const e = this.d().email; return !!(e.subject.trim() && e.body.trim()); });
 
   constructor() {
     const id = this.s.editId();
