@@ -25,7 +25,6 @@ const fmt = (n: number) => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).p
           <button class="btn primary" (click)="s.resend(c.id)"><sh-icon name="email" [size]="16"/>Send reminder</button>
         }
         @if (c.status === 'needs-review') {
-          <button class="btn" (click)="s.toast('Assigned to ' + c.rep + '. They will get a Slack message and a task.')"><sh-icon name="user" [size]="16"/>Assign to {{ c.rep.split(' ')[0] }}</button>
           <button class="btn primary" (click)="resolving.set(true)"><sh-icon name="check" [size]="16"/>Mark resolved</button>
         }
       </div>
