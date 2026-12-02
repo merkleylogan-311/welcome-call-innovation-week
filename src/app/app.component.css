@@ -21,5 +21,5 @@
 .notif .who .muted { margin-left: 4px; }
 
 /* Sidebar: red dot when calls need review */
-.nav-dot { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--status-danger-dot, #dc2b2b); box-shadow: 0 0 0 2px var(--surface-chrome); flex: none; }
+.nav-dot { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--status-warning-text); box-shadow: 0 0 0 2px var(--surface-chrome); flex: none; }
 :host .shell.collapsed .nav-dot { position: absolute; top: 8px; right: 12px; margin: 0; }
