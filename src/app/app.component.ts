@@ -31,7 +31,7 @@ import { LOGO_ON_LIGHT, LOGO_ON_DARK } from './logo';
       </div>
       <nav>
         <button [class.on]="s.view() === 'dashboard'" (click)="s.go('dashboard')" title="Dashboard"><sh-icon name="bar-chart" [size]="20"/><span class="lbl">Dashboard</span></button>
-        <button [class.on]="s.view() === 'calls' || s.view() === 'call'" (click)="s.statuses.set([]); s.go('calls')" title="Welcome calls"><sh-icon name="call" [size]="20"/><span class="lbl">Welcome calls</span>
+        <button [class.on]="s.view() === 'calls' || s.view() === 'call'" (click)="s.statuses.set([]); s.customer.set(null); s.go('calls')" title="Welcome calls"><sh-icon name="call" [size]="20"/><span class="lbl">Welcome calls</span>
           @if (s.counts()['needs-review']) { <span class="nav-dot" role="img" aria-label="Calls need review"></span> }</button>
         <button [class.on]="s.view() === 'surveys' || s.view() === 'builder' || s.view() === 'setup'" (click)="s.go('surveys')" title="Surveys"><sh-icon name="documents" [size]="20"/><span class="lbl">Surveys</span></button>
       </nav>

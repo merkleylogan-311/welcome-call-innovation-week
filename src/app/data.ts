@@ -111,6 +111,19 @@ function build(): Call[] {
       financing: 'Cash', status: 'needs-review', sentDaysAgo: 3, minutes: 3.0, stoppedAt: null, device: 'Desktop',
       flags: [{ step: 'HOA', kind: 'correction', text: 'HOA details were blank on screen, then corrected' }],
     },
+    // Repeat customers: earlier welcome calls for the same homeowner
+    {
+      id: 2861, name: 'Jenny Griffith', city: 'Phoenix', state: 'AZ', rep: 'Marcus Ellison', survey: 'Solar loan', trade: 'Solar',
+      financing: 'GoodLeap loan', status: 'incomplete', sentDaysAgo: 9, minutes: null, stoppedAt: 'Your financing', device: 'Phone', flags: [],
+    },
+    {
+      id: 2795, name: 'Jenny Griffith', city: 'Phoenix', state: 'AZ', rep: 'Marcus Ellison', survey: 'Solar loan', trade: 'Solar',
+      financing: 'GoodLeap loan', status: 'canceled', sentDaysAgo: 21, minutes: null, stoppedAt: null, device: 'Phone', flags: [],
+    },
+    {
+      id: 11402, name: 'Brian Monhey', city: 'Rocklin', state: 'CA', rep: 'Dana Whitfield', survey: 'Solar loan', trade: 'Solar',
+      financing: 'Sungage loan', status: 'completed', sentDaysAgo: 34, minutes: 4.2, stoppedAt: null, device: 'Desktop', flags: [],
+    },
   );
   return out;
 }

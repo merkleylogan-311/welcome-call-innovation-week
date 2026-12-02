@@ -73,7 +73,11 @@ export class Store {
     (this.state() === 'all' || c.state === this.state()) &&
     (this.rep() === 'all' || c.rep === this.rep())));
 
+  /** Call history: when set, the list shows every call for this one homeowner. */
+  customer = signal<{ name: string; city: string; state: string } | null>(null);
+  customerCalls = computed(() => { const k = this.customer(); return k ? this.calls().filter(c => c.name === k.name && c.city === k.city && c.state === k.state).sort((a, b) => a.sentDaysAgo - b.sentDaysAgo) : []; });
   filtered = computed(() => {
+    if (this.customer()) return this.customerCalls();
     const q = this.query().toLowerCase().trim();
     return this.inScope()
       .filter(c => !this.statuses().length || this.statuses().includes(c.status))

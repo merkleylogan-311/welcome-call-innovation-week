@@ -20,7 +20,7 @@ import { buildXlsx } from './xlsx';
 
   <div class="scards" role="group" aria-label="Filter by status">
     @for (t of tabs; track t) {
-      <button class="scard" [class]="'scard ' + t" [class.on]="t === 'all' ? !s.statuses().length : s.statuses().includes(t)"
+      <button class="scard" [class]="'scard ' + t" [class.on]="!s.customer() && (t === 'all' ? !s.statuses().length : s.statuses().includes(t))"
         [attr.aria-pressed]="t === 'all' ? !s.statuses().length : s.statuses().includes(t)" (click)="pick(t)">
         <span class="sc-top"><span class="lbl">{{ t === 'all' ? 'All calls' : labels[t] }}</span></span>
         <strong class="n">{{ s.counts()[t] }}</strong>
@@ -31,7 +31,15 @@ import { buildXlsx } from './xlsx';
     <p class="muted small sc-note">Showing {{ s.statuses().length }} of 5 statuses. Select more cards to add them, or <button class="link" (click)="s.statuses.set([]); page.set(0)">show all</button>.</p>
   }
 
+  @if (s.customer(); as k) {
+    <div class="hist-bar" role="status">
+      <sh-icon name="clock" [size]="16"/>
+      <span><strong>Call history for {{ k.name }}</strong> <span class="muted hist-meta">· {{ k.city }}, {{ k.state }} · {{ s.customerCalls().length }} {{ s.customerCalls().length === 1 ? 'call' : 'calls' }}, newest first</span></span>
+      <button class="btn sm" (click)="clearHistory()">Show all calls</button>
+    </div>
+  } @else {
   <wc-filters />
+  }
 
   <section class="card flush sv-card">
     <div class="table-wrap"><table class="tbl">
@@ -60,7 +68,7 @@ import { buildXlsx } from './xlsx';
               </span>
               @if (menuFor() === c.id) {
                 <div class="menu right" role="menu" (click)="$event.stopPropagation()">
-                  <button role="menuitem" (click)="menuFor.set(null); s.go('call', c.id)"><sh-icon name="eye-view" [size]="16"/>Open call details</button>
+                  <button role="menuitem" (click)="menuFor.set(null); viewHistory(c)"><sh-icon name="clock" [size]="16"/>View call history</button>
                   @if (c.status === 'incomplete') { <button role="menuitem" (click)="menuFor.set(null); s.resend(c.id)"><sh-icon name="email" [size]="16"/>Send reminder</button> }
                   <button role="menuitem" (click)="menuFor.set(null); exportRows([c], 'csv')"><sh-icon name="download" [size]="16"/>Export to CSV</button>
                   <button role="menuitem" (click)="menuFor.set(null); exportRows([c], 'xls')"><sh-icon name="download" [size]="16"/>Export as Excel</button>
@@ -118,8 +126,10 @@ export class CallsComponent {
     const dt = new Date(2026, 10, 27); dt.setDate(dt.getDate() - d);
     return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: d > 330 ? 'numeric' : undefined });
   }
-  clear() { this.s.state.set('all'); this.s.rep.set('all'); this.s.statuses.set([]); this.s.query.set(''); }
-  pick(t: Status | 'all') { if (t === 'all') this.s.statuses.set([]); else this.s.toggleStatus(t); this.page.set(0); }
+  viewHistory(c: Call) { this.s.customer.set({ name: c.name, city: c.city, state: c.state }); this.page.set(0); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  clearHistory() { this.s.customer.set(null); this.page.set(0); }
+  clear() { this.s.customer.set(null); this.s.state.set('all'); this.s.rep.set('all'); this.s.statuses.set([]); this.s.query.set(''); }
+  pick(t: Status | 'all') { this.s.customer.set(null); if (t === 'all') this.s.statuses.set([]); else this.s.toggleStatus(t); this.page.set(0); }
   // ----- row actions -----
   menuFor = signal<number | null>(null);
   details = signal<Call | null>(null);
