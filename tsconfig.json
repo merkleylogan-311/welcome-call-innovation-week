@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "ES2022", "moduleResolution": "bundler",
+    "lib": ["ES2022","dom"], "strict": false, "skipLibCheck": true,
+    "experimentalDecorators": true, "useDefineForClassFields": false,
+    "outDir": "./out-tsc", "baseUrl": "./"
+  },
+  "files": ["src/main.ts"],
+  "angularCompilerOptions": { "strictTemplates": false }
+}

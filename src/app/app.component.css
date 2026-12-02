@@ -1,0 +1,25 @@
+/* Notifications: flagged calls that need review */
+.notif-wrap { position: relative; }
+.bell { position: relative; }
+.bell-dot { position: absolute; top: 2px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--status-danger-text); color: #fff; font: 700 10px/16px var(--font-sans); text-align: center; box-shadow: 0 0 0 2px var(--surface-card); }
+.notif { position: absolute; right: 0; top: calc(100% + 8px); z-index: 70; width: min(400px, calc(100vw - 32px)); border-radius: 12px; border: 1px solid var(--border-subtle); background: var(--surface-card); box-shadow: var(--shadow-md); overflow: hidden; }
+.notif header { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 4px; }
+.notif header strong { font: 600 15px/1.2 var(--font-display); color: var(--text-strong); }
+.notif .sub { margin: 0; padding: 0 16px 10px; border-bottom: 1px solid var(--border-subtle); }
+.notif ul { list-style: none; margin: 0; padding: 4px; max-height: 380px; overflow: auto; }
+.notif li > button { width: 100%; display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 0; border-radius: 8px; background: transparent; text-align: left; cursor: pointer; color: var(--text-body); font: 400 14px/1.35 var(--font-sans); }
+.notif li > button:hover, .notif li > button:focus-visible { background: var(--surface-sunken); outline: none; }
+.notif li.unread > button { background: var(--surface-brand-subtle); }
+.notif li.unread > button:hover { background: var(--surface-sunken); }
+.notif .flag-ic { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--status-warning-bg); color: var(--status-warning-text); }
+.notif .txt { display: grid; gap: 2px; min-width: 0; }
+.notif .txt strong { color: var(--text-strong); font-weight: 600; }
+.notif .why { color: var(--text-strong); }
+.notif .unread-dot { flex: none; width: 8px; height: 8px; margin-top: 6px; margin-left: auto; border-radius: 50%; background: var(--action-primary); }
+.notif li.empty { padding: 16px; }
+.notif footer { border-top: 1px solid var(--border-subtle); padding: 10px 16px; }
+.notif .who .muted { margin-left: 4px; }
+
+/* Sidebar: red dot when calls need review */
+.nav-dot { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--status-danger-dot, #dc2b2b); box-shadow: 0 0 0 2px var(--surface-chrome); flex: none; }
+:host .shell.collapsed .nav-dot { position: absolute; top: 8px; right: 12px; margin: 0; }

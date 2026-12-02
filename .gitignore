@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.angular/
+.env
+.env.*
+!.env.example
+.DS_Store
+# artifact-only helpers and scratch
+inline.py
+flow.py
+t*.py
+avatars/
+next-gen-welcome-call.html
