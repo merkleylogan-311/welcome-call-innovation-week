@@ -297,3 +297,6 @@
 .qlist li:not(.editing) { padding-left: 48px; }
 .qlist li .drag-handle { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); width: 32px; height: 44px; margin: 0; }
 .qlist li:not(.editing) .q-meta { padding-left: 36px; }
+/* Edit + delete: vertically centered on the card's right edge */
+.qlist li:not(.editing) { padding-right: 136px; }
+.qlist li:not(.editing) .q-acts { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); }
