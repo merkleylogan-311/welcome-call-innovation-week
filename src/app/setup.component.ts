@@ -14,6 +14,31 @@ const FILTER = (k: string) => ORG.filterFields.find(f => f.key === k);
 const DEALF = (k: string) => ORG.dealFields.find(f => f.key === k);
 const uid = () => 'q' + Math.random().toString(36).slice(2, 9);
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
+/** Small RFC 4180 reader: quoted fields, doubled quotes, commas and newlines inside quotes. */
+function parseCsv(text: string): string[][] {
+  text = text.replace(/^\ufeff/, '');
+  const rows: string[][] = []; let row: string[] = []; let f = ''; let q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; continue; }
+    if (ch === '"') q = true; else if (ch === ',') { row.push(f); f = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += ch;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+const SAMPLE_CSV = [
+  'question,answer type,flag on,tags,filters',
+  '"Is this your name, email and phone number?",Confirm details,Something is wrong,"Homeowner name; Email; Phone",',
+  '"Is this the address where we are installing?",Confirm details,Something is wrong,Install address,',
+  '"Here is your loan: lender, term, rate and monthly payment. Is this what you agreed to?",Confirm details,Something is wrong,"Finance partner; Lender; Loan term; Rate; Monthly payment",Deal type=Loan',
+  '"Your lease payment goes up a little each year. Does that match what your rep told you?",Yes / No,No,Lease escalator,Deal type=Lease/PPA',
+  '"Your HOA may need to approve the install. Is this your HOA?",Confirm details,Something is wrong,HOA name,HOA on file=Yes',
+  '"Did your rep explain how many hours the battery can back up your home?",Yes / No,No,,Job type=Battery|Solar + Battery',
+  '"Did your rep promise anything that is not written in your contract?",Yes / No,Yes,,',
+  '"How clearly did your rep explain your project, from 1 to 5?",1 to 5 rating,,,',
+].join('\r\n');
 // More fields from the org's SubHub data, offered under "Other" in the email card.
 const OTHER_MERGE = [
   { group: 'Project', fields: [{ key: 'system_size', label: 'System size', sample: '8.4 kW' }, { key: 'yearly_production', label: 'Yearly production', sample: 'about 12,400 kWh' }, { key: 'install_date', label: 'Install date', sample: 'Jan 14, 2027' }, { key: 'installer_name', label: 'Installer name', sample: 'Sunline Install Team' }, { key: 'utility', label: 'Utility', sample: 'APS' }, { key: 'hoa_name', label: 'HOA name', sample: 'Desert Ridge HOA' }] },
@@ -157,14 +182,24 @@ const FLAG_OPTIONS = ['Something is wrong', "I don't understand", 'No', 'Yes'];
             }
             <!-- Questions: one card at a time -->
             @case ('questions') {
-              @if (card(); as c) {
+              @if (!qMode()) {
+                <div class="opt-cards three" role="radiogroup" aria-label="How to build the questions">
+                  <button class="opt" role="radio" [attr.aria-checked]="false" (click)="pickQMode('template')">
+                    <sh-icon name="documents" [size]="20"/><strong>Use a template</strong><span class="muted small">Start with our {{ typeWord() }} questions, then change any details</span></button>
+                  <button class="opt" role="radio" [attr.aria-checked]="false" (click)="pickQMode('import')">
+                    <sh-icon name="upload" [size]="20"/><strong>Import</strong><span class="muted small">Upload a CSV of questions, tags and filters</span></button>
+                  <button class="opt" role="radio" [attr.aria-checked]="false" (click)="pickQMode('own')">
+                    <sh-icon name="pencil" [size]="20"/><strong>Create your own</strong><span class="muted small">Start from a blank question</span></button>
+                </div>
+              } @else if (card()) {
+                @let c = card()!;
                 <div class="icard qcard">
                   <div class="icard-head">
-                    <strong>{{ c.source === 'agent' ? '✦ Suggested question' : 'Your question' }}
-                      @if (c.source === 'agent') { <span class="muted small">{{ suggestIdx() }} of {{ suggestTotal() }}</span> }</strong>
+                    <strong>{{ editIdx() >= 0 ? 'Question ' + (editIdx() + 1) : qMode() === 'suggest' && c.source === 'agent' ? '✦ Suggested question' : 'New question' }}
+                      @if (qMode() === 'suggest' && c.source === 'agent' && editIdx() < 0) { <span class="muted small">{{ suggestIdx() }} of {{ suggestTotal() }}</span> }</strong>
                   </div>
                   <label class="fld">What {{ presenterLabel() }} asks
-                    <textarea class="inp q-text" [rows]="rowsFor(c.text)" [value]="c.text" (input)="editCard({ text: $any($event.target).value })"></textarea></label>
+                    <textarea class="inp q-text" [rows]="rowsFor(c.text)" [value]="c.text" placeholder="e.g. Did your rep explain how the battery backup works?" (input)="editCard({ text: $any($event.target).value })"></textarea></label>
                   <div class="row2">
                     <label class="fld">Answer type
                       <select class="sel" (change)="editCard({ answer: $any($event.target).value })">
@@ -223,10 +258,58 @@ const FLAG_OPTIONS = ['Something is wrong', "I don't understand", 'No', 'Yes'];
                   </div>
 
                   <div class="icard-actions">
-                    @if (d().questions.length) { <button class="btn sm ghost done-btn" (click)="finishQuestions()">Done with questions</button> }
-                    <button class="btn sm ghost" (click)="skipCard()">Skip</button>
-                    <button class="btn sm" (click)="startOwn()">Write my own instead</button>
-                    <button class="btn primary sm" [disabled]="!c.text.trim()" (click)="approveCard()"><sh-icon name="plus" [size]="16"/>Add question</button>
+                    @if (editIdx() >= 0) {
+                      <button class="btn sm ghost" (click)="cancelEdit()">Cancel</button>
+                      <button class="btn primary sm" [disabled]="!c.text.trim()" (click)="saveEdit()"><sh-icon name="check" [size]="16"/>Save changes</button>
+                    } @else if (qMode() === 'suggest') {
+                      @if (d().questions.length) { <button class="btn sm ghost done-btn" (click)="finishQuestions()">Done with questions</button> }
+                      <button class="btn sm ghost" (click)="skipCard()">Skip</button>
+                      <button class="btn sm" (click)="startOwn()">Write my own instead</button>
+                      <button class="btn primary sm" [disabled]="!c.text.trim()" (click)="approveCard()"><sh-icon name="plus" [size]="16"/>Add question</button>
+                    } @else {
+                      @if (qMode() === 'own' && d().questions.length) { <button class="btn sm ghost done-btn" (click)="finishQuestions()">Done with questions</button> }
+                      @if (qMode() !== 'own') { <button class="btn sm ghost" (click)="cancelEdit()">Cancel</button> }
+                      <button class="btn primary sm" [disabled]="!c.text.trim()" (click)="approveCard()"><sh-icon name="plus" [size]="16"/>Add question</button>
+                    }
+                  </div>
+                </div>
+              } @else if (qMode() === 'import' && !importDone()) {
+                <div class="icard imp">
+                  <div class="icard-head"><strong><sh-icon name="upload" [size]="16"/>Import questions from a CSV</strong></div>
+                  <label class="drop" [class.over]="dropOver()" (dragover)="$event.preventDefault(); dropOver.set(true)" (dragleave)="dropOver.set(false)" (drop)="onFileDrop($event)">
+                    <input class="sr-only" type="file" accept=".csv,text/csv" (change)="onFile($any($event.target))"/>
+                    <sh-icon name="upload" [size]="24"/>
+                    <strong>Drop a CSV here, or click to choose a file</strong>
+                    <span class="muted small">One question per row. Columns: question, answer type, flag on, tags, filters. I'll match tags and filters to your SubHub fields, and you can edit anything after.</span>
+                  </label>
+                  @if (importErr()) { <p class="imp-err small"><sh-icon name="warning" [size]="16"/>{{ importErr() }}</p> }
+                  <div class="icard-actions">
+                    <button class="btn sm ghost" (click)="downloadSample()"><sh-icon name="download" [size]="16"/>Download sample CSV</button>
+                    <span class="grow"></span>
+                    <button class="btn sm ghost" (click)="backToModes()">Back</button>
+                    <button class="btn sm" (click)="importText(sampleCsv, 'sample-questions.csv')">Try the sample file</button>
+                  </div>
+                </div>
+              } @else if (qMode() !== 'suggest') {
+                <div class="icard qpick">
+                  <div class="icard-head"><strong>{{ qMode() === 'import' ? 'Imported questions' : qMode() === 'template' ? 'Template questions' : 'Your questions' }}</strong><span class="muted small">{{ d().questions.length }} {{ d().questions.length === 1 ? 'question' : 'questions' }}</span></div>
+                  @if (importNote() && qMode() === 'import') { <p class="imp-note small">{{ importNote() }}</p> }
+                  <ol class="ql">
+                    @for (q of d().questions; track q.id; let i = $index) {
+                      <li>
+                        <span class="ql-n">{{ i + 1 }}</span>
+                        <div class="ql-body"><p>{{ q.text }}</p>
+                          <span class="muted small">{{ answerLabel[q.answer] }} · {{ tagSummary(q) }} · {{ filterSummary(q) }}</span></div>
+                        <span class="ql-acts">
+                          <button class="btn sm ghost icon-only" (click)="editQ(i)" [attr.aria-label]="'Edit question ' + (i + 1)"><sh-icon name="pencil" [size]="16"/></button>
+                          <button class="btn sm ghost icon-only" (click)="removeQ(q.id)" [attr.aria-label]="'Remove question ' + (i + 1)"><sh-icon name="trash" [size]="16"/></button></span>
+                      </li>
+                    } @empty { <li class="ql-empty muted">No questions yet.</li> }
+                  </ol>
+                  <div class="icard-actions">
+                    <button class="btn sm" (click)="newBlank()"><sh-icon name="plus" [size]="16"/>Add a question</button>
+                    <span class="grow"></span>
+                    <button class="btn primary sm" [disabled]="!d().questions.length" (click)="finishQuestions()"><sh-icon name="check" [size]="16"/>Done with questions</button>
                   </div>
                 </div>
               } @else {
@@ -682,7 +765,7 @@ export class SetupComponent implements OnDestroy {
       case 'name': return `What should we call it? Type a name below, like "${this.nameIdeas()[0] || 'Solar pre-install welcome call'}".`;
       case 'presenter': return 'Who should present it? Play a sample of each presenter, then choose one.';
       case 'email': return "Here's a draft of the email the homeowner gets when the survey goes out. Edit anything in the card, then approve it.";
-      case 'questions': return 'Now the questions. I\'ll suggest them one at a time. For each one, check the tags (deal details the homeowner confirms) and the filters (which customers see it), then add it or skip it.';
+      case 'questions': return 'Now the questions. How do you want to start? Use a template, import your own from a CSV, or create them from scratch.';
       case 'review': {
         const f = d.questions.filter(q => q.filters.length).length;
         return `That's everything: ${d.questions.length} questions, ${f} shown only to matching customers. Save the survey, or review the full draft first.`;
@@ -718,7 +801,7 @@ export class SetupComponent implements OnDestroy {
     const st = this.stage();
     if (st === 'name' && !this.nameDraft()) this.nameDraft.set(this.nameIdeas()[0]);
     if (st === 'email' && !this.d().email.subject) this.patchEmail(draftEmail(this.d().type, this.d().changeOrder));
-    if (st === 'questions' && !this.suggestedLoaded()) { this.loadSuggestions(); return; }
+    if (st === 'questions' && this.qMode() === 'suggest' && !this.suggestedLoaded()) { this.loadSuggestions(); return; }
     this.say(this.promptFor(st));
   }
   private scroll() { setTimeout(() => this.body?.nativeElement.scrollTo({ top: 1e6, behavior: 'smooth' }), 40); }
@@ -774,7 +857,9 @@ export class SetupComponent implements OnDestroy {
     const q = { ...clone(c), text: c.text.trim() };
     this.patch({ questions: [...this.d().questions, q] });
     this.you(`Added question ${this.d().questions.length}`, q);
-    this.nextCard();
+    if (this.qMode() === 'suggest') this.nextCard();
+    else if (this.qMode() === 'own') { this.card.set(this.blankQ()); this.scroll(); }
+    else { this.card.set(null); this.scroll(); }
   }
   skipCard() { this.you('Skipped'); this.nextCard(); }
   startOwn() {
@@ -784,7 +869,7 @@ export class SetupComponent implements OnDestroy {
   resumeSuggestions() { this.nextCard(); }
   /** From the draft: reopen Survey Builder on the question step, like a new survey. */
   addQuestionFlow() {
-    this.openChat(); this.questionsDone.set(false); this.suggestedLoaded.set(true);
+    this.openChat(); this.questionsDone.set(false); this.suggestedLoaded.set(true); this.qMode.set('suggest'); this.editIdx.set(-1);
     const have = new Set(this.d().questions.map(q => q.text.toLowerCase()));
     const qs = suggestedQuestions(this.d().type, this.d().changeOrder).filter(q => !have.has(q.text.toLowerCase()));
     this.queue.set(qs); this.suggestTotal.set(qs.length); this.card.set(null);
@@ -799,9 +884,127 @@ export class SetupComponent implements OnDestroy {
     this.card.set(this.guessQuestion(t));
     this.say('Here\'s your question with the tags and filters I\'d suggest. Adjust them, then add it.');
   }
+  // ---------- how to start the questions: template, import or blank ----------
+  qMode = signal<'template' | 'import' | 'own' | 'suggest' | null>(null);
+  editIdx = signal(-1);          // index of the draft question open in the card, -1 when adding
+  importDone = signal(false);
+  importNote = signal('');
+  importErr = signal('');
+  dropOver = signal(false);
+  sampleCsv = SAMPLE_CSV;
+  pickQMode(m: 'template' | 'import' | 'own') {
+    this.qMode.set(m); this.editIdx.set(-1); this.importErr.set('');
+    if (m === 'template') {
+      this.you('Use a template');
+      const have = new Set(this.d().questions.map(q => q.text.toLowerCase()));
+      const qs = suggestedQuestions(this.d().type, this.d().changeOrder).filter(q => !have.has(q.text.toLowerCase())).map(q => ({ ...clone(q), id: uid() }));
+      this.patch({ questions: [...this.d().questions, ...qs] });
+      this.card.set(null);
+      this.say(`I added the ${qs.length} questions from our ${this.typeWord()} template. Edit any question to change its wording, tags or filters, remove what you don't need, or add your own.`);
+    } else if (m === 'import') {
+      this.you('Import from a CSV'); this.card.set(null); this.importDone.set(false);
+      this.say("Upload a CSV with one question per row. Columns can be question, answer type, flag on, tags and filters. I'll read it and turn each row into a question you can edit.");
+    } else {
+      this.you('Create your own'); this.card.set(this.blankQ());
+      this.say('Starting from a blank question. Write what the presenter should ask, pick the answer type, then add any tags and filters.');
+    }
+  }
+  blankQ(): DraftQuestion { return { id: uid(), text: '', answer: 'yes-no', tags: [], filters: [], source: 'user' }; }
+  newBlank() { this.editIdx.set(-1); this.filterOpen.set(false); this.card.set(this.blankQ()); this.scroll(); }
+  editQ(i: number) { const q = this.d().questions[i]; if (!q) return; this.editIdx.set(i); this.filterOpen.set(false); this.card.set(clone(q)); this.scroll(); }
+  cancelEdit() { this.editIdx.set(-1); this.card.set(null); this.filterOpen.set(false); this.scroll(); }
+  saveEdit() {
+    const i = this.editIdx(); const c = this.card(); if (i < 0 || !c || !c.text.trim()) return;
+    this.patch({ questions: this.d().questions.map((q, j) => j === i ? { ...clone(c), text: c.text.trim() } : q) });
+    this.you(`Updated question ${i + 1}`); this.cancelEdit();
+  }
+  backToModes() { this.qMode.set(null); this.importErr.set(''); this.say(this.promptFor('questions')); }
+
+  onFileDrop(e: DragEvent) { e.preventDefault(); this.dropOver.set(false); const f = e.dataTransfer?.files?.[0]; if (f) this.readFile(f); }
+  onFile(el: HTMLInputElement) { const f = el.files?.[0]; if (f) this.readFile(f); el.value = ''; }
+  private async readFile(f: File) {
+    if (!/\.csv$/i.test(f.name) && f.type !== 'text/csv') { this.importErr.set("That file isn't a CSV. Save your sheet as .csv and try again."); return; }
+    if (f.size > 500_000) { this.importErr.set('That file is too big. Keep it under 500 KB (a few hundred questions).'); return; }
+    this.importText(await f.text(), f.name);
+  }
+  async importText(text: string, filename: string) {
+    this.importErr.set('');
+    const rows = parseCsv(text).filter(r => r.some(c => c.trim()));
+    if (!rows.length) { this.importErr.set('That file is empty.'); return; }
+    this.you(`Uploaded ${filename}`);
+    let qs: DraftQuestion[] = []; let note = '';
+    if (this.live()) {
+      this.thinking.set(true); this.scroll();
+      try {
+        const res = await this.ai.sample().json(`You turn a contractor's CSV of welcome call survey questions into structured questions for SubcontractorHub.
+Each row is one question. Columns may be named anything; infer which column is the question text, answer type, the answer that flags the call, tags and filters.
+Map tags and filters ONLY to the keys and values below; drop anything that does not match. If a row has no tags or filters, suggest sensible ones from the question text. Keep the admin's wording.
+${this.orgContext()}
+CSV:
+${text.slice(0, 12000)}
+Respond with JSON only: {"questions":[{"text":string,"answer":string,"flagOn":string,"tags":[string],"filters":[{"field":string,"values":[string]}]}],"note":string}  (note: one short sentence on anything you skipped or could not match, or "")`, { modelTier: 'default', cache: false });
+        qs = (Array.isArray(res?.questions) ? res.questions : []).slice(0, 60).map((q: any) => this.cleanQ(q, 'user')).filter((q: DraftQuestion) => q.text);
+        note = String(res?.note || '').slice(0, 240);
+      } catch (e: any) { if (e?.code === 'not_granted' || e?.code === 'unavailable') this.liveFailed.set(true); }
+      this.thinking.set(false);
+    }
+    if (!qs.length) { const r = this.digestRows(rows); qs = r.qs; note = r.note; }
+    if (!qs.length) { this.importErr.set("I couldn't find any questions in that file. Put one question per row, with the question text in the first column or a column named \"question\"."); return; }
+    this.patch({ questions: [...this.d().questions, ...qs] });
+    this.importDone.set(true);
+    this.importNote.set(`From ${filename}.${note ? ' ' + note : ''}`);
+    this.say(`I read ${filename} and made ${qs.length} ${qs.length === 1 ? 'question' : 'questions'}, with tags and filters matched to your SubHub fields. Check each one and edit anything that looks off.`);
+  }
+  /** Offline reading of the CSV: find the columns, match tags and filters to the org's fields, fill gaps with guesses. */
+  private digestRows(rows: string[][]): { qs: DraftQuestion[]; note: string } {
+    const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const head = rows[0].map(norm);
+    const col = (...names: string[]) => head.findIndex(h => names.some(n => h === n || h.startsWith(n)));
+    let qi = col('question', 'text', 'prompt', 'ask'); const hasHead = qi >= 0;
+    if (!hasHead) qi = 0;
+    const ai = hasHead ? col('answertype', 'answer', 'type') : -1, fi = hasHead ? col('flagon', 'flag') : -1;
+    const ti = hasHead ? col('tags', 'tag', 'confirms') : -1, li = hasHead ? col('filters', 'filter', 'whosees', 'showto') : -1;
+    const tagOf = (x: string) => { const n = norm(x); return ORG.dealFields.find(f => norm(f.key) === n || norm(f.label) === n)?.key; };
+    const filtOf = (x: string) => { const n = norm(x); return ORG.filterFields.find(f => norm(f.key) === n || norm(f.label) === n); };
+    const ansOf = (x: string): AnswerType | null => { const n = norm(x); if (!n) return null; if (n.includes('confirm')) return 'confirm'; if (n.includes('yes')) return 'yes-no'; if (n.includes('choice') || n.includes('multiple')) return 'choice'; if (n.includes('rating') || n.includes('scale')) return 'rating'; if (n.includes('text') || n.includes('free')) return 'text'; return null; };
+    let skipped = 0; const unmatched = new Set<string>();
+    const qs: DraftQuestion[] = [];
+    for (const r of rows.slice(hasHead ? 1 : 0)) {
+      const text = (r[qi] || '').trim(); if (!text) { skipped++; continue; }
+      const g = this.guessQuestion(text.slice(0, 240));
+      const tagCell = ti >= 0 ? (r[ti] || '').trim() : '', filtCell = li >= 0 ? (r[li] || '').trim() : '';
+      let tags = g.tags; let filters = g.filters;
+      if (ti >= 0) { tags = []; for (const t of tagCell.split(/[;,]/).map(x => x.trim()).filter(Boolean)) { const k = tagOf(t); if (k) { if (!tags.includes(k)) tags.push(k); } else unmatched.add(t); } }
+      if (li >= 0) {
+        filters = [];
+        for (const part of filtCell.split(';').map(x => x.trim()).filter(Boolean)) {
+          const [fRaw, vRaw = ''] = part.split(/[=:]/); const ff = filtOf(fRaw || ''); if (!ff) { unmatched.add(part); continue; }
+          const vals = vRaw.split('|').map(v => v.trim()).filter(Boolean).map(v => ff.freeText ? v : ff.values!.find(x => norm(x) === norm(v))).filter(Boolean) as string[];
+          if (vals.length) filters.push({ field: ff.key, values: [...new Set(vals)] }); else unmatched.add(part);
+        }
+      }
+      const answer = (ai >= 0 && ansOf(r[ai] || '')) || g.answer;
+      const flagRaw = fi >= 0 ? (r[fi] || '').trim() : '';
+      const flagOn = fi >= 0 ? (flagRaw && !/^(never|none|no flag)$/i.test(flagRaw) ? flagRaw.slice(0, 40) : undefined) : g.flagOn;
+      qs.push({ id: uid(), text: text.slice(0, 240), answer, flagOn, tags, filters, source: 'user' });
+    }
+    const bits: string[] = [];
+    if (skipped) bits.push(`Skipped ${skipped} ${skipped === 1 ? 'row' : 'rows'} with no question text.`);
+    if (unmatched.size) bits.push(`Couldn't match ${[...unmatched].slice(0, 3).map(x => '"' + x + '"').join(', ')}${unmatched.size > 3 ? ' and more' : ''} to a SubHub field, so I left ${unmatched.size === 1 ? 'it' : 'them'} out.`);
+    if (ti < 0 && li < 0) bits.push('The file had no tags or filters, so I suggested them from each question.');
+    return { qs, note: bits.join(' ') };
+  }
+  private downloadsCap: Promise<any> = (async () => { try { return (window as any).claude?.use ? await (window as any).claude.use('downloads') : null; } catch { return null; } })();
+  async downloadSample() {
+    const name = 'welcome-call-questions-sample.csv'; const data = '\ufeff' + SAMPLE_CSV;
+    const dl = await this.downloadsCap;
+    if (dl) { try { await dl.save({ filename: name, data }); } catch (e: any) { if (e?.code !== 'declined') this.s.toast("Couldn't save the sample file here."); } return; }
+    try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'text/csv' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); } catch { this.s.toast("Couldn't save the sample file here."); }
+  }
+
   finishQuestions() {
     if (!this.d().questions.length) return;
-    this.card.set(null); this.questionsDone.set(true);
+    this.card.set(null); this.editIdx.set(-1); this.questionsDone.set(true);
     this.you('Done with questions'); this.say(this.promptFor('review'));
   }
 
@@ -932,6 +1135,12 @@ export class SetupComponent implements OnDestroy {
         }
         return this.say('Edit the subject, message or send timing right in the email card, then approve it.');
       case 'questions':
+        if (!this.qMode()) {
+          if (/template/.test(t)) return this.pickQMode('template');
+          if (/import|csv|upload/.test(t)) return this.pickQMode('import');
+          if (/own|scratch|blank|create/.test(t)) return this.pickQMode('own');
+          return this.say('Pick one of the cards above: use a template, import a CSV, or create your own.');
+        }
         if (/^(done|that's all|finish)/.test(t)) return this.finishQuestions();
         if (/^skip/.test(t) && this.card()) return this.skipCard();
         return this.createOwn(text.replace(/^add( a question)?[:,]?\s*/i, ''));
@@ -1017,6 +1226,7 @@ JSON only: {"reply":string,"set":object|null,"card":object|null,"newQuestion":ob
   restart() {
     this.d.set(EMPTY_DRAFT()); this.emailApproved.set(false); this.questionsDone.set(false); this.suggestedLoaded.set(false);
     this.queue.set([]); this.card.set(null); this.nameDraft.set(''); this.testIdx.set(-1);
+    this.qMode.set(null); this.editIdx.set(-1); this.importDone.set(false); this.importNote.set(''); this.importErr.set('');
     this.msgs.set([]); this.say(this.promptFor('type'));
   }
   confirmPublish = signal(false);

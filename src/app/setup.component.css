@@ -305,3 +305,23 @@
 img.em-logo { width: 32px; height: 32px; border-radius: 8px; background: none; display: block; }
 .em-word { font: 500 16px/1 Poppins, sans-serif; color: #ff7a1a; letter-spacing: -.01em; }
 .em-word strong { color: #12284a; font-weight: 700; }
+
+/* Questions: how to start (template / import / own) */
+.opt-cards.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 900px) { .opt-cards.three { grid-template-columns: 1fr; } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.drop { position: relative; display: grid; justify-items: center; gap: 8px; text-align: center; padding: 24px 16px; border: 1.5px dashed var(--border-default); border-radius: 12px; background: var(--surface-sunken); cursor: pointer; color: var(--text-strong); transition: border-color .15s, background .15s; }
+.drop sh-icon { color: var(--text-link); }
+.drop:hover, .drop.over { border-color: var(--border-brand); background: var(--surface-brand-subtle); }
+.drop:focus-within { box-shadow: 0 0 0 3px var(--blue-200); }
+.drop .muted { max-width: 44ch; }
+.imp-err { display: flex; align-items: center; gap: 8px; color: var(--status-danger-text); margin: 12px 0 0; }
+.imp-note { margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; background: var(--surface-sunken); color: var(--text-body); }
+.ql { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 360px; overflow: auto; }
+.ql li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--surface-card); }
+.ql-n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-sunken); font: 600 12px/1 var(--font-sans); color: var(--text-muted); }
+.ql-body p { margin: 0 0 4px; color: var(--text-strong); font-size: 14px; line-height: 1.4; }
+.ql-body .small { display: block; line-height: 1.4; }
+.ql-acts { display: flex; gap: 4px; }
+.ql .ql-empty { display: block; text-align: center; }
+.icard-actions .grow { flex: 1; }
