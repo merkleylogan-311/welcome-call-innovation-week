@@ -118,15 +118,16 @@ import { DecimalPipe } from '@angular/common';
 
     @if (s.isOn('reps')) {
       <section class="card span3" aria-labelledby="rp">
-        <div class="card-head"><h2 id="rp">Rep scorecard</h2><span class="muted small">Sorted by flags per call</span></div>
+        <div class="card-head"><h2 id="rp">Rep scorecard</h2><span class="muted small">Sorted by flag rate</span></div>
         <div class="table-wrap"><table class="tbl">
-          <thead><tr><th>Rep</th><th class="r">Sent</th><th class="r">Completed</th><th class="r">Median time</th><th class="r">Flagged calls</th></tr></thead>
+          <thead><tr><th>Rep</th><th class="r">Sent</th><th class="r">Completed</th><th class="r">Median time</th><th class="r">Flagged calls</th><th class="r" title="Flagged calls ÷ calls sent">Flag rate</th></tr></thead>
           <tbody>
             @for (r of reps(); track r.rep) {
               <tr (click)="s.rep.set(r.rep); open('all')" class="click">
                 <td><strong>{{ r.rep }}</strong></td><td class="r num-sm">{{ r.sent }}</td><td class="r num-sm">{{ r.rate }}%</td>
                 <td class="r num-sm">{{ r.median }} min</td>
                 <td class="r num-sm">{{ r.flagged }}</td>
+                <td class="r num-sm">{{ r.flagPct }}%</td>
               </tr>
             }
           </tbody>
@@ -315,6 +316,7 @@ export class DashboardComponent {
       flagged: c.filter(x => x.flags.length).length,
       promises: c.filter(x => x.flags.some(f => f.kind === 'promise')).length,
       ratio: c.length ? c.filter(x => x.flags.length).length / c.length : 0,
+      flagPct: c.length ? Math.round(c.filter(x => x.flags.length).length / c.length * 100) : 0,
     };
   }).filter(r => r.sent).sort((a, b) => b.ratio - a.ratio));
 
