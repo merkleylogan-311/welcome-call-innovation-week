@@ -48,7 +48,7 @@ import { LOGO_ON_LIGHT, LOGO_ON_DARK } from './logo';
     </aside>
     <div class="main">
       <header class="top">
-        <div class="org">Justin Demo <span class="muted small">Admin</span></div>
+        <div class="org">Seamless Home <span class="muted small">Admin</span></div>
         <div class="top-actions">
           <div class="notif-wrap" (click)="$event.stopPropagation()">
             <button class="icon-btn bell" (click)="notifOpen.set(!notifOpen())" aria-haspopup="dialog" [attr.aria-expanded]="notifOpen()"
