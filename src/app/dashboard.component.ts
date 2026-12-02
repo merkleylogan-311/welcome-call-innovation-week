@@ -78,7 +78,7 @@ import { DecimalPipe } from '@angular/common';
           }
           @for (f of dropOff(); track f.key) {
             <button class="fstep drop" (click)="open(f.key)" [attr.aria-label]="f.label + ': ' + f.n + ' calls. Show them'">
-              <div class="flabel"><span class="fname"><i class="fdot" [style.background]="f.color"></i>{{ f.label }}<span class="info-tip" tabindex="0" role="note" [attr.aria-label]="f.label + ': ' + defs[f.label]" (click)="$event.stopPropagation()"><sh-icon name="info" [size]="14"/><span class="tip" aria-hidden="true">{{ defs[f.label] }}</span></span></span><strong class="num-sm">{{ f.n }}</strong></div>
+              <div class="flabel"><span class="fname">{{ f.label }}<span class="info-tip" tabindex="0" role="note" [attr.aria-label]="f.label + ': ' + defs[f.label]" (click)="$event.stopPropagation()"><sh-icon name="info" [size]="14"/><span class="tip" aria-hidden="true">{{ defs[f.label] }}</span></span></span><strong class="num-sm">{{ f.n }}</strong></div>
               <div class="fbar"><span [style.width.%]="total() ? f.n / total() * 100 : 0" [style.background]="f.color"></span></div>
             </button>
           }
