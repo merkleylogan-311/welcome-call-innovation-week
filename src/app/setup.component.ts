@@ -3,9 +3,10 @@ import { Component, computed, inject, signal, effect, untracked, ElementRef, Vie
 import { Store } from './store';
 import { AiService } from './ai.service';
 import { IconComponent } from './icon.component';
+import { CustomFilterComponent } from './custom-filter.component';
 import {
   ORG, SurveyDraft, DraftQuestion, Filter, EMPTY_DRAFT, SurveyType, SURVEY_TYPE_LABEL,
-  AnswerType, ANSWER_LABEL, SAMPLE_DEALS, SEND_WHEN, suggestedQuestions, draftEmail, withIntro } from './data';
+  AnswerType, ANSWER_LABEL, SAMPLE_DEALS, SEND_WHEN, suggestedQuestions, draftEmail, withIntro, customField } from './data';
 
 type Stage = 'type' | 'changeOrder' | 'name' | 'presenter' | 'email' | 'questions' | 'review';
 interface Msg { who: 'agent' | 'you'; text: string; q?: DraftQuestion; }
@@ -50,7 +51,7 @@ const FLAG_OPTIONS = ['Something is wrong', "I don't understand", 'No', 'Yes'];
 @Component({
   selector: 'wc-setup',
   standalone: true,
-  imports: [IconComponent],
+  imports: [IconComponent, CustomFilterComponent],
   template: `
   <div class="setup-top">
     <button class="back link" (click)="s.go('surveys')"><sh-icon name="arrow-left" [size]="16"/>Surveys</button>
@@ -238,8 +239,11 @@ const FLAG_OPTIONS = ['Something is wrong', "I don't understand", 'No', 'Yes'];
                           <select class="sel sm" (change)="filterField.set($any($event.target).value); filterVal.set('')" aria-label="Filter field">
                             <option value="" disabled [selected]="!filterField()">Choose a filter…</option>
                             @for (f of filterFields; track f.key) { <option [value]="f.key" [selected]="filterField() === f.key">{{ f.label }}</option> }
+                            <option value="__custom" [selected]="filterField() === '__custom'">Custom filter…</option>
                           </select>
                           @if (!filterField()) {
+                          } @else if (filterField() === '__custom') {
+                            <wc-custom-filter (add)="addCustom($event, 'card')"/>
                           } @else if (filterOf(filterField())?.freeText) {
                             <input class="inp sm" placeholder="e.g. 850" (input)="filterVal.set($any($event.target).value)" aria-label="Filter value"/>
                           } @else {
@@ -248,7 +252,7 @@ const FLAG_OPTIONS = ['Something is wrong', "I don't understand", 'No', 'Yes'];
                               @for (v of filterOf(filterField())?.values || []; track v) { <option [value]="v">{{ v }}</option> }
                             </select>
                           }
-                          <button class="btn sm primary" [disabled]="!filterField() || !filterVal().trim()" (click)="addCardFilter()">Add</button>
+                          @if (filterField() !== '__custom') { <button class="btn sm primary" [disabled]="!filterField() || !filterVal().trim()" (click)="addCardFilter()">Add</button> }
                           <button class="btn sm ghost" (click)="filterOpen.set(false)">Cancel</button>
                         </span>
                       } @else {
@@ -453,15 +457,18 @@ const FLAG_OPTIONS = ['Something is wrong', "I don't understand", 'No', 'Yes'];
                       <p class="qsec-h">Filters <span class="muted small">Who sees this question</span></p>
                       <div class="chips">
                         @for (f of e.filters; track f.field; let fi = $index) {
-                          <span class="filt">{{ filterLabel(f.field) }}: {{ f.values.join(' or ') }}<button class="tx" (click)="removeQEditFilter(fi)" [attr.aria-label]="'Remove filter ' + filterLabel(f.field)"><sh-icon name="close-cancel" [size]="12"/></button></span>
+                          <span class="filt">{{ filterText(f) }}<button class="tx" (click)="removeQEditFilter(fi)" [attr.aria-label]="'Remove filter ' + filterLabel(f.field)"><sh-icon name="close-cancel" [size]="12"/></button></span>
                         } @empty { <span class="all-cust"><sh-icon name="users" [size]="12"/>All customers</span> }
                       </div>
                       <div class="filt-add qe-filt">
                         <select class="sel sm" (change)="qeField.set($any($event.target).value); qeVal.set('')" aria-label="Filter field">
                           <option value="" disabled [selected]="!qeField()">Choose a filter…</option>
                           @for (f of filterFields; track f.key) { <option [value]="f.key" [selected]="qeField() === f.key">{{ f.label }}</option> }
+                          <option value="__custom" [selected]="qeField() === '__custom'">Custom filter…</option>
                         </select>
                         @if (!qeField()) {
+                        } @else if (qeField() === '__custom') {
+                          <wc-custom-filter (add)="addCustom($event, 'qe')"/>
                         } @else if (filterOf(qeField())?.freeText) {
                           <input class="inp sm" placeholder="e.g. 850" [value]="qeVal()" (input)="qeVal.set($any($event.target).value)" aria-label="Filter value"/>
                         } @else {
@@ -470,7 +477,7 @@ const FLAG_OPTIONS = ['Something is wrong', "I don't understand", 'No', 'Yes'];
                             @for (v of filterOf(qeField())?.values || []; track v) { <option [value]="v">{{ v }}</option> }
                           </select>
                         }
-                        <button class="btn sm" [disabled]="!qeField() || !qeVal().trim()" (click)="addQEditFilter()">Add filter</button>
+                        @if (qeField() !== '__custom') { <button class="btn sm" [disabled]="!qeField() || !qeVal().trim()" (click)="addQEditFilter()">Add filter</button> }
                       </div>
                     </div>
                     <div class="qe-actions">
@@ -500,7 +507,7 @@ const FLAG_OPTIONS = ['Something is wrong', "I don't understand", 'No', 'Yes'];
                   </div>
                   <div class="q-meta">
                     <span class="lbl-sm">Filters</span>
-                    @for (f of q.filters; track f.field) { <span class="filt sm">{{ filterLabel(f.field) }}: {{ f.values.join(' or ') }}</span> }
+                    @for (f of q.filters; track f.field) { <span class="filt sm">{{ filterText(f) }}</span> }
                     @empty { <span class="muted small">All customers</span> }
                     @if (testIdx() >= 0 && !shows(q)) { <span class="muted small">· Hidden: {{ whyHidden(q) }}</span> }
                   </div>
@@ -1066,13 +1073,25 @@ Respond with JSON only: {"questions":[{"text":string,"answer":string,"flagOn":st
   without(a: string[], k: string) { return a.filter(x => x !== k); }
   dealLabel(k: string) { return DEALF(k)?.label || k; }
   dealSample(k: string) { return DEALF(k)?.sample || ''; }
-  filterLabel(k: string) { return FILTER(k)?.label || k; }
+  filterLabel(k: string) { return FILTER(k)?.label || customField(k)?.label || k; }
+  filterText(f: Filter) { return customField(f.field) ? `${this.filterLabel(f.field)} ${f.values.join(' or ')}` : `${this.filterLabel(f.field)}: ${f.values.join(' or ')}`; }
+  /** A custom filter replaces any earlier rule on the same field. */
+  addCustom(f: Filter, where: 'card' | 'qe') {
+    if (where === 'card') {
+      const c = this.card(); if (!c) return;
+      this.card.set({ ...c, filters: [...c.filters.filter(x => x.field !== f.field), f] }); this.filterOpen.set(false); this.filterField.set('');
+    } else {
+      const e = this.qEdit(); if (!e) return;
+      this.patchQEdit({ filters: [...e.filters.filter(x => x.field !== f.field), f] }); this.qeField.set('');
+    }
+  }
   filterOf(k: string) { return FILTER(k); }
   tagSummary(q: DraftQuestion) { return q.tags.length ? 'Confirms ' + q.tags.map(t => this.dealLabel(t).toLowerCase()).join(', ') : 'No deal details'; }
-  filterSummary(q: DraftQuestion) { return q.filters.length ? 'Only ' + q.filters.map(f => `${this.filterLabel(f.field)}: ${f.values.join(' or ')}`).join('; ') : 'All customers'; }
+  filterSummary(q: DraftQuestion) { return q.filters.length ? 'Only ' + q.filters.map(f => this.filterText(f)).join('; ') : 'All customers'; }
 
   // ---------- test against a sample deal ----------
   private match(f: Filter, vals: Record<string, string>) {
+    if (customField(f.field)) return true;   // sample deals don't carry custom fields
     const v = vals[f.field] || '';
     return FILTER(f.field)?.freeText ? f.values.some(x => v.startsWith(x)) : f.values.includes(v);
   }

@@ -499,3 +499,28 @@ export const CUSTOMER_ACTIVITY: Record<string, (number | null)[]> = {
   '2025': [288, 402, 744, 803, 861, 930, 905, 842, 777, 816, 590, 344],
   '2024': [196, 251, 488, 552, 610, 668, 640, 597, 541, 563, 402, 237],
 };
+
+// ---------- Custom filters: any field on the SubHub project record ----------
+export type CustomKind = 'date' | 'number' | 'text' | 'select';
+export interface CustomField { key: string; label: string; group: string; kind: CustomKind; unit?: string; prefix?: string; values?: string[]; }
+export const CUSTOM_FIELDS: CustomField[] = [
+  { key: 'createdAt', label: 'Created date', group: 'Dates', kind: 'date' },
+  { key: 'signedAt', label: 'Contract signed date', group: 'Dates', kind: 'date' },
+  { key: 'installAt', label: 'Install date', group: 'Dates', kind: 'date' },
+  { key: 'ptoAt', label: 'PTO date', group: 'Dates', kind: 'date' },
+  { key: 'address', label: 'Street address', group: 'Location', kind: 'text' },
+  { key: 'city', label: 'City', group: 'Location', kind: 'text' },
+  { key: 'county', label: 'County', group: 'Location', kind: 'text' },
+  { key: 'country', label: 'Country', group: 'Location', kind: 'select', values: ['United States', 'Canada', 'Puerto Rico', 'Mexico'] },
+  { key: 'systemKw', label: 'System size', group: 'Project', kind: 'number', unit: 'kW' },
+  { key: 'panels', label: 'Panel count', group: 'Project', kind: 'number' },
+  { key: 'stage', label: 'Project stage', group: 'Project', kind: 'select', values: ['Sold', 'Site survey', 'Design', 'Permitting', 'Install', 'Inspection', 'PTO'] },
+  { key: 'roofType', label: 'Roof type', group: 'Project', kind: 'select', values: ['Comp shingle', 'Tile', 'Metal', 'Flat', 'Ground mount'] },
+  { key: 'contractAmt', label: 'Contract amount', group: 'Money', kind: 'number', prefix: '$' },
+  { key: 'loanAmt', label: 'Loan amount', group: 'Money', kind: 'number', prefix: '$' },
+  { key: 'payment', label: 'Monthly payment', group: 'Money', kind: 'number', prefix: '$' },
+  { key: 'leadSource', label: 'Lead source', group: 'Sales', kind: 'select', values: ['Door to door', 'Referral', 'Website', 'Event', 'Partner', 'Call center'] },
+  { key: 'salesOffice', label: 'Sales office', group: 'Sales', kind: 'text' },
+];
+export const CUSTOM_PREFIX = 'custom:';
+export const customField = (k: string) => k.startsWith(CUSTOM_PREFIX) ? CUSTOM_FIELDS.find(f => CUSTOM_PREFIX + f.key === k) : undefined;
