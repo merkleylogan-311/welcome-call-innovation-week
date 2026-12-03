@@ -27,6 +27,7 @@ import { buildXlsx } from './xlsx';
     <p class="muted small sc-note">Showing {{ s.statuses().length }} of 5 statuses. Select more cards to add them, or <button class="link" (click)="s.statuses.set([]); page.set(0)">show all</button>.</p>
   }
 
+  <div class="find-stack">
   <label class="search calls-search"><sh-icon name="search" [size]="16"/>
     <input class="inp" placeholder="Search name, city, rep or job type" [value]="s.query()" (input)="s.query.set($any($event.target).value)" aria-label="Search welcome calls"/></label>
 
@@ -37,8 +38,9 @@ import { buildXlsx } from './xlsx';
       <button class="btn sm" (click)="clearHistory()">Show all calls</button>
     </div>
   } @else {
-  <wc-filters />
+  <wc-filters [bare]="true" />
   }
+  </div>
 
   <section class="card flush sv-card">
     <div class="table-wrap"><table class="tbl">

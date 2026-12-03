@@ -8,8 +8,8 @@ import { IconComponent } from './icon.component';
   standalone: true,
   imports: [IconComponent],
   template: `
-  <div class="filters" role="group" aria-label="Filter welcome calls">
-    <label class="f"><span>Time frame</span>
+  <div class="filters" [class.bare]="bare" role="group" aria-label="Filter welcome calls">
+    <label class="f"><span class="fl">Time frame</span>
       <select class="sel" (change)="setRange($any($event.target).value)">
         <option value="30" [selected]="!s.custom() && s.range() === 30">Last 30 days</option>
         <option value="90" [selected]="!s.custom() && s.range() === 90">Last 90 days</option>
@@ -22,18 +22,18 @@ import { IconComponent } from './icon.component';
       <label class="f"><span>To</span>
         <input class="inp date" type="date" [value]="c.to" [min]="c.from" [max]="maxDate" (change)="s.setCustom(c.from, $any($event.target).value)" /></label>
     }
-    <label class="f"><span>State</span>
+    <label class="f"><span class="fl">State</span>
       <select class="sel" [value]="s.state()" (change)="s.state.set($any($event.target).value)">
         <option value="all">All states</option>
         @for (st of states; track st) { <option [value]="st">{{ st }}</option> }
       </select></label>
-    <label class="f"><span>Rep</span>
+    <label class="f"><span class="fl">Rep</span>
       <select class="sel" [value]="s.rep()" (change)="s.rep.set($any($event.target).value)">
         <option value="all">All reps</option>
         @for (r of reps; track r) { <option [value]="r">{{ r }}</option> }
       </select></label>
     @if (showStatus) {
-      <label class="f"><span>Status</span>
+      <label class="f"><span class="fl">Status</span>
         <select class="sel" [value]="s.statuses().length === 1 ? s.statuses()[0] : 'all'" (change)="s.statuses.set($any($event.target).value === 'all' ? [] : [$any($event.target).value])">
           <option value="all">All statuses</option>
           @for (k of statusKeys; track k) { <option [value]="k">{{ labels[k] }}</option> }
@@ -44,10 +44,13 @@ import { IconComponent } from './icon.component';
   styles: [`.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
     .f{display:grid;gap:4px;font:500 12px/1 Inter,sans-serif;color:var(--text-muted)}
     .sel{min-width:150px}
+    .bare .fl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
     .date{width:160px;height:40px}`],
 })
 export class FiltersComponent {
   @Input() showStatus = false;
+  /** Hide the field titles (the dropdowns' first option already says what they are). */
+  @Input() bare = false;
   s = inject(Store);
   states = STATES; reps = REPS; labels = STATUS_LABEL;
   statusKeys = Object.keys(STATUS_LABEL) as Status[];
