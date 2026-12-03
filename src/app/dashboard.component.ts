@@ -39,7 +39,15 @@ import { DecimalPipe } from '@angular/common';
     <button class="card kpi" (click)="open('completed')">
       <span class="eyebrow">Completion rate</span><strong class="num">{{ rate() }}%</strong><span class="muted small">{{ done() }} of {{ total() }} finished</span></button>
     <button class="card kpi warn" (click)="open('needs-review')">
-      <span class="eyebrow">Needs review</span><strong class="num">{{ s.counts()['needs-review'] }}</strong><span class="small link-text">Open the review queue</span></button>
+      <span class="kpi-head"><span class="eyebrow">Needs review</span>
+        <span class="info-tip" tabindex="0" role="note" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()"
+          aria-label="Needs review: a call lands here when the homeowner's answer hit a flag on a question, ID verification failed, or someone else was influencing the homeowner on the call.">
+          <sh-icon name="info" [size]="14"/>
+          <span class="tip wide" aria-hidden="true"><strong>A call needs review when:</strong>
+            <span class="tip-li">The homeowner's answer hit a flag on a question</span>
+            <span class="tip-li">ID verification failed</span>
+            <span class="tip-li">Someone else was influencing the homeowner on the call</span></span>
+        </span></span><strong class="num">{{ s.counts()['needs-review'] }}</strong><span class="small link-text">Open the review queue</span></button>
   </section>
 
   <div class="grid">
