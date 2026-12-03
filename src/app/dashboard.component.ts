@@ -16,7 +16,7 @@ import { DecimalPipe } from '@angular/common';
       <p class="muted">{{ s.counts()['needs-review'] }} calls need review and {{ stale().length }} homeowners haven't finished.</p>
     </div>
     <div class="head-actions">
-      <button class="btn" (click)="customize.set(!customize())" [attr.aria-expanded]="customize()"><sh-icon name="settings-gear" [size]="16"/>Customize</button>
+      <button class="btn icon-only gear-btn" (click)="customize.set(!customize())" [attr.aria-expanded]="customize()" aria-label="Customize dashboard" title="Customize dashboard"><sh-icon name="settings-gear" [size]="18"/></button>
     </div>
   </header>
 

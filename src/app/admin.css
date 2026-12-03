@@ -382,3 +382,4 @@ svg .b.dim .xl { opacity: .5; }
 .find-stack { display: grid; gap: 8px; }
 .search.calls-search { display: flex; margin: 0; }
 .search.calls-search .inp { width: 100%; max-width: 560px; }
+.btn.gear-btn { width: 40px; padding: 0; justify-content: center; }
