@@ -71,11 +71,13 @@
 /* Question card */
 .qsec { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border-subtle); }
 .qsec-h { font: var(--text-label); color: var(--text-strong); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
-.tag, .filt, .all-cust { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 2px 4px 2px 10px; border-radius: 999px; font: 500 12px/1.2 var(--font-sans); }
+.tag, .filt, .all-cust { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 26px; padding: 2px 10px; border-radius: 999px; font: 500 12px/1 var(--font-sans); text-align: center; box-sizing: border-box; }
+/* Chips with a remove button keep a tighter right edge so the × sits inside the curve */
+.tag:has(> .tx), .filt:has(> .tx), .tag:has(> button), .filt:has(> button) { padding-right: 4px; }
 .tag { background: var(--surface-sunken); color: var(--text-strong); border: 1px solid var(--border-default); }
 .filt { background: var(--surface-brand-subtle); color: var(--text-brand); }
 .all-cust { background: var(--status-neutral-bg); color: var(--status-neutral-text); padding-right: 10px; gap: 6px; }
-.tag.sm, .filt.sm { min-height: 22px; font-size: 11px; }
+.tag.sm, .filt.sm { min-height: 22px; padding: 2px 8px; font-size: 11px; }
 .tk { font-weight: 600; }
 .tx { border: 0; background: transparent; color: inherit; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; padding: 0; }
 .tx:hover { background: rgba(0,60,255,.12); }
