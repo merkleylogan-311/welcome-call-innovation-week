@@ -324,6 +324,7 @@ export const ORG = {
     { key: 'installer', label: 'Installer', sample: 'Sunline Install Team' },
     { key: 'salesRep', label: 'Sales rep', sample: 'Marcus Ellison' },
     { key: 'cancelBy', label: 'Cancel-by date', sample: 'Midnight, Dec 1, 2026' },
+    { key: 'installDate', label: 'Install date', sample: 'Jan 14, 2027' },
   ] as DealField[],
   presenters: [
     // LiveAvatar (HeyGen) preset avatars. img = headshot from app.liveavatar.com; clip = optional short talking mp4 exported from LiveAvatar.
@@ -340,7 +341,7 @@ export const SEND_WHEN = ['When the contract is signed', 'When financing is appr
 export type SurveyType = 'pre-install' | 'post-install';
 export const SURVEY_TYPE_LABEL: Record<SurveyType, string> = { 'pre-install': 'Pre-install', 'post-install': 'Post-install' };
 export type AnswerType = 'confirm' | 'yes-no' | 'choice' | 'text' | 'rating';
-export const ANSWER_LABEL: Record<AnswerType, string> = { confirm: 'Confirm details', 'yes-no': 'Yes / No', choice: 'Multiple choice', text: 'Free text', rating: '1 to 5 rating' };
+export const ANSWER_LABEL: Record<AnswerType, string> = { confirm: 'Confirm details', 'yes-no': 'Yes / No', choice: 'Pick one', text: 'Free text', rating: '1 to 5 rating' };
 
 export interface Filter { field: string; values: string[]; }
 export interface DraftQuestion {
@@ -348,6 +349,9 @@ export interface DraftQuestion {
   tags: string[];      // deal fields the homeowner confirms on this question
   filters: Filter[];   // who sees it; empty = all customers
   source: 'agent' | 'user';
+  verbatim?: boolean;   // presenter says "I'm going to read this verbatim," then reads the text word for word
+  choices?: string[];   // answer options for "Pick one" questions
+  optional?: boolean;   // homeowner can skip it
 }
 export interface SurveyDraft {
   id: string;
@@ -387,7 +391,37 @@ const SOLARISH: Filter = { field: 'jobType', values: ['Solar', 'Solar + Battery'
 
 // Starter questions the assistant suggests, one card at a time.
 /** Opening consent question: always the first suggested question. */
-export const INTRO_TEXT = 'Congratulations on making the switch to solar and joining the Seamless family! We are committed to delivering a 5-star experience to you. We need to confirm some details through this automated survey. The survey will be both audio and video recorded for quality and training purposes. Just verbally state your response and click the appropriate button for your answer choice. If you need to ask your representative a question, please stop the call and re-start it once you are sure of your answer. The responses provided do not alter the terms of your signed agreement. Are you okay with us moving forward?';
+/** Previous consent text, kept so saved surveys can be upgraded to the new template. */
+export const OLD_INTRO_TEXT = 'Congratulations on making the switch to solar and joining the Seamless family! We are committed to delivering a 5-star experience to you. We need to confirm some details through this automated survey. The survey will be both audio and video recorded for quality and training purposes. Just verbally state your response and click the appropriate button for your answer choice. If you need to ask your representative a question, please stop the call and re-start it once you are sure of your answer. The responses provided do not alter the terms of your signed agreement. Are you okay with us moving forward?';
+export const INTRO_TEXT = "This call with {presenter}, an AI assistant, is recorded on video and transcribed, and others in the room may be heard. We use your camera to confirm you're the one on the call. Is it okay if we continue?";
+
+/** {token} in a question's text → the deal field it fills in from. {presenter} is the survey's AI presenter. */
+export const MERGE_TOKENS: Record<string, string> = {
+  name: 'name', sales_rep: 'salesRep', system_size: 'systemSize', install_date: 'installDate',
+  price: 'totalPrice', lender: 'lender', monthly_payment: 'payment', email: 'email', phone: 'phone', utility: 'utility',
+};
+
+/** The main template: the standard pre-install welcome call. */
+export function mainTemplate(): DraftQuestion[] {
+  const vb = (x: DraftQuestion): DraftQuestion => ({ ...x, verbatim: true });
+  return [
+    q(INTRO_TEXT, 'yes-no', [], [], 'No'),
+    q('I have your name as {name}. Is that spelling right?', 'confirm', ['name'], [], 'Something is wrong'),
+    q('Does the name on the utility account match {name}?', 'confirm', ['name', 'utility'], [], 'Something is wrong'),
+    q('Are the email and phone number on the agreement still right?', 'confirm', ['email', 'phone'], [], 'Something is wrong'),
+    q("{sales_rep} is your sales rep, and they don't represent the utility or a government agency. Does that match what you understood?", 'yes-no', ['salesRep'], [], 'No'),
+    q('Your agreement includes an equipment warranty and a workmanship warranty. Do you understand that?', 'yes-no', [], [], 'No'),
+    q('Your system is {system_size}. The design can still change after the site survey. Does that match your agreement?', 'yes-no', ['systemSize'], [], 'No'),
+    vb(q('You may cancel this agreement by written notice within the cancellation window in your signed agreement. Your sales representative, {sales_rep}, should already have reviewed that period with you. Spartan Solar reserves the right to cancel the agreement if the site survey, utility approval, or financing review shows the project cannot be completed as proposed. That kind of cancellation does not create a penalty for you.', 'yes-no', ['salesRep', 'cancelBy'], [], 'No')),
+    q("Your install date is {install_date}. That's an estimate, not a promised turn-on date, and payments start after the system is on. Does that sound right?", 'yes-no', ['installDate'], [], 'No'),
+    q('Did you sign the home improvement contract and the lease or power purchase agreement?', 'yes-no', [], [], 'No'),
+    q('Did you get a copy of the signed agreement by email?', 'yes-no', ['email'], [], 'No'),
+    vb(q('Your agreement price is {price}. Your payments run through {lender}. Your estimated monthly payment is {monthly_payment}. These are the figures in your signed agreement.', 'yes-no', ['totalPrice', 'lender', 'payment'], [], 'No')),
+    { ...q('Is there an active homeowners association in your neighborhood?', 'choice', [], []), choices: ['Yes, there is an active association', 'No active association'] },
+    q("Did {sales_rep} offer anything that isn't in the written agreement?", 'yes-no', ['salesRep'], [], 'Yes'),
+    { ...q('Our customer excellence team will follow up with the next steps. Are you good to wrap up?', 'yes-no', [], []), optional: true },
+  ];
+}
 export const introQuestion = (): DraftQuestion => q(INTRO_TEXT, 'yes-no', [], [], 'No');
 export function withIntro(qs: DraftQuestion[]): DraftQuestion[] {
   return qs.some(x => x.text === INTRO_TEXT) ? qs : [introQuestion(), ...qs];
@@ -415,6 +449,7 @@ function baseSuggestions(type: SurveyType | null, changeOrder: boolean | null): 
     q('How would you rate your install experience?', 'rating', [], []),
     q('Anything we should fix or follow up on?', 'text', [], []),
   ];
+  return mainTemplate().slice(1);   // withIntro() puts the consent question back on top
   return [
     q('Is this your name, email and phone number?', 'confirm', ['name', 'email', 'phone'], [], 'Something is wrong'),
     q('Is this where we are installing, and is the system right?', 'confirm', ['address', 'systemSize', 'production'], [], 'Something is wrong'),
@@ -450,8 +485,9 @@ export function draftEmail(type: SurveyType | null, changeOrder: boolean | null)
 // The example survey shown on the Surveys tab.
 export function exampleSurvey(): SurveyDraft {
   const qs = suggestedQuestions('pre-install', false);
-  qs.splice(5, 0, q('GoodLeap will email you to confirm your loan documents. Have you received that email?', 'yes-no', ['financePartner', 'email'], [{ field: 'financePartner', values: ['GoodLeap'] }], 'No'));
-  qs.splice(10, 0, q('Did your rep give you the California Solar Consumer Protection Guide?', 'yes-no', [], [{ field: 'state', values: ['CA'] }], 'No'));
+  // Two org-specific extras that show off filters: after Q11 (agreement copy) and Q12 (price and payment)
+  qs.splice(11, 0, q('Did your rep give you the California Solar Consumer Protection Guide?', 'yes-no', [], [{ field: 'state', values: ['CA'] }], 'No'));
+  qs.splice(13, 0, q('GoodLeap will email you to confirm your loan documents. Have you received that email?', 'yes-no', ['financePartner', 'email'], [{ field: 'financePartner', values: ['GoodLeap'] }], 'No'));
   return {
     id: EXAMPLE_SURVEY_ID, type: 'pre-install', changeOrder: false, name: 'Solar pre-install welcome call', presenter: 'olivia',
     email: {

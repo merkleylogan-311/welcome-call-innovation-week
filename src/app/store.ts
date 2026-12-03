@@ -1,5 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { CALLS, Call, Status, STATUS_LABEL, SOLAR_LOAN_STEPS, SurveyStep, SurveyDraft, SurveyStatus, exampleSurvey, EXAMPLE_SURVEY_ID, newSurveyId, CURRENT_USER, withIntro } from './data';
+import { CALLS, Call, Status, STATUS_LABEL, SOLAR_LOAN_STEPS, SurveyStep, SurveyDraft, SurveyStatus, exampleSurvey, EXAMPLE_SURVEY_ID, newSurveyId, CURRENT_USER, withIntro, OLD_INTRO_TEXT } from './data';
 
 export type View = 'dashboard' | 'calls' | 'call' | 'surveys' | 'builder' | 'setup' | 'homeowner';
 
@@ -123,7 +123,10 @@ export class Store {
       const v = JSON.parse(localStorage.getItem(SURVEYS_KEY) || 'null');
       if (Array.isArray(v) && v.length) return v.map((x: SurveyDraft): SurveyDraft => ({ status: 'draft' as SurveyStatus, createdAt: '2026-11-30T17:00:00Z', updatedAt: '2026-11-30T17:00:00Z', createdBy: CURRENT_USER, updatedBy: CURRENT_USER, ...x, ...(x.id === 'example-solar-pre' ? { id: EXAMPLE_SURVEY_ID } : {}), ...(x.id === 'example-solar-pre' && !x.status ? { status: 'enabled', createdAt: '2026-11-12T16:20:00Z', updatedAt: '2026-11-24T21:05:00Z' } : {}) }))
         .map((x: SurveyDraft) => /^[0-9a-f]{8}-/.test(x.id) ? x : { ...x, id: newSurveyId() })
-        .map((x: SurveyDraft) => x.id === EXAMPLE_SURVEY_ID ? { ...x, questions: withIntro(x.questions || []) } : x);
+        .map((x: SurveyDraft) => x.id !== EXAMPLE_SURVEY_ID ? x
+          // saved before the new main template: swap in its questions
+          : (x.questions || []).some(q => q.text === OLD_INTRO_TEXT) ? { ...x, questions: exampleSurvey().questions }
+          : { ...x, questions: withIntro(x.questions || []) });
     } catch {}
     return [exampleSurvey()];
   }

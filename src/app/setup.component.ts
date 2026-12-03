@@ -6,7 +6,7 @@ import { IconComponent } from './icon.component';
 import { CustomFilterComponent } from './custom-filter.component';
 import {
   ORG, SurveyDraft, DraftQuestion, Filter, EMPTY_DRAFT, SurveyType, SURVEY_TYPE_LABEL,
-  AnswerType, ANSWER_LABEL, SAMPLE_DEALS, SEND_WHEN, suggestedQuestions, draftEmail, withIntro, customField } from './data';
+  AnswerType, ANSWER_LABEL, SAMPLE_DEALS, SEND_WHEN, suggestedQuestions, draftEmail, withIntro, customField, MERGE_TOKENS } from './data';
 
 type Stage = 'type' | 'changeOrder' | 'name' | 'presenter' | 'email' | 'questions' | 'review';
 interface Msg { who: 'agent' | 'you'; text: string; q?: DraftQuestion; }
@@ -201,6 +201,7 @@ const FLAG_OPTIONS = ['Something is wrong', "I don't understand", 'No', 'Yes'];
                   </div>
                   <label class="fld">What {{ presenterLabel() }} asks
                     <textarea class="inp q-text" [rows]="rowsFor(c.text)" [value]="c.text" placeholder="e.g. Did your rep explain how the battery backup works?" (input)="editCard({ text: $any($event.target).value })"></textarea></label>
+                  <p class="muted small tok-hint">Type &#123;name&#125;, &#123;sales_rep&#125;, &#123;system_size&#125;, &#123;install_date&#125;, &#123;price&#125;, &#123;lender&#125; or &#123;monthly_payment&#125; to fill in the homeowner's details.</p>
                   <div class="row2">
                     <label class="fld">Answer type
                       <select class="sel" (change)="editCard({ answer: $any($event.target).value })">
@@ -212,6 +213,16 @@ const FLAG_OPTIONS = ['Something is wrong', "I don't understand", 'No', 'Yes'];
                         @for (f of flagOptions; track f) { <option [value]="f" [selected]="c.flagOn === f">{{ f }}</option> }
                       </select></label>
                   </div>
+                  <div class="q-opts">
+                    <label class="chk"><input type="checkbox" [checked]="!!c.verbatim" (change)="editCard({ verbatim: $any($event.target).checked })"/>
+                      <span>Read word for word <span class="muted small">{{ presenterLabel() }} says "I'm going to read this verbatim" first</span></span></label>
+                    <label class="chk"><input type="checkbox" [checked]="!!c.optional" (change)="editCard({ optional: $any($event.target).checked })"/>
+                      <span>Optional <span class="muted small">The homeowner can skip it</span></span></label>
+                  </div>
+                  @if (c.answer === 'choice') {
+                    <label class="fld">Answer options (one per line)
+                      <textarea class="inp" [rows]="Math.max(2, (c.choices || []).length)" [value]="(c.choices || []).join('\n')" (input)="editCard({ choices: lines($any($event.target).value) })"></textarea></label>
+                  }
 
                   <div class="qsec">
                     <p class="qsec-h">Tags <span class="muted small">Deal details the homeowner confirms on this question</span></p>
@@ -302,7 +313,7 @@ const FLAG_OPTIONS = ['Something is wrong', "I don't understand", 'No', 'Yes'];
                     @for (q of d().questions; track q.id; let i = $index) {
                       <li>
                         <span class="ql-n">{{ i + 1 }}</span>
-                        <div class="ql-body"><p>{{ q.text }}</p>
+                        <div class="ql-body"><p>@if (q.verbatim) { <span class="vb-pill">Read verbatim</span> }@for (g of segs(q.text); track $index) {@if (g.tok) {<span class="mtok">{{ g.t }}</span>}@else{<ng-container>{{ g.t }}</ng-container>}}</p>
                           <span class="muted small">{{ answerLabel[q.answer] }} · {{ tagSummary(q) }} · {{ filterSummary(q) }}</span></div>
                         <span class="ql-acts">
                           <button class="btn sm ghost icon-only" (click)="editQ(i)" [attr.aria-label]="'Edit question ' + (i + 1)"><sh-icon name="pencil" [size]="16"/></button>
@@ -430,6 +441,7 @@ const FLAG_OPTIONS = ['Something is wrong', "I don't understand", 'No', 'Yes'];
                     <div class="qe-head"><span class="qn">{{ i + 1 }}</span><strong>Editing question {{ i + 1 }}</strong></div>
                     <label class="fld">What {{ presenterLabel() }} asks
                       <textarea class="inp q-text" [rows]="rowsFor(e.text)" [value]="e.text" (input)="patchQEdit({ text: $any($event.target).value })"></textarea></label>
+                    <p class="muted small tok-hint">Type &#123;name&#125;, &#123;sales_rep&#125;, &#123;system_size&#125;, &#123;install_date&#125;, &#123;price&#125;, &#123;lender&#125; or &#123;monthly_payment&#125; to fill in the homeowner's details.</p>
                     <div class="row2">
                       <label class="fld">Answer type
                         <select class="sel" (change)="patchQEdit({ answer: $any($event.target).value })">
@@ -441,6 +453,16 @@ const FLAG_OPTIONS = ['Something is wrong', "I don't understand", 'No', 'Yes'];
                           @for (f of flagOptions; track f) { <option [value]="f" [selected]="e.flagOn === f">{{ f }}</option> }
                         </select></label>
                     </div>
+                    <div class="q-opts">
+                      <label class="chk"><input type="checkbox" [checked]="!!e.verbatim" (change)="patchQEdit({ verbatim: $any($event.target).checked })"/>
+                        <span>Read word for word <span class="muted small">{{ presenterLabel() }} says "I'm going to read this verbatim" first</span></span></label>
+                      <label class="chk"><input type="checkbox" [checked]="!!e.optional" (change)="patchQEdit({ optional: $any($event.target).checked })"/>
+                        <span>Optional <span class="muted small">The homeowner can skip it</span></span></label>
+                    </div>
+                    @if (e.answer === 'choice') {
+                      <label class="fld">Answer options (one per line)
+                        <textarea class="inp" [rows]="Math.max(2, (e.choices || []).length)" [value]="(e.choices || []).join('\n')" (input)="patchQEdit({ choices: lines($any($event.target).value) })"></textarea></label>
+                    }
                     <div class="qsec">
                       <p class="qsec-h">Tags <span class="muted small">Deal details the homeowner confirms</span></p>
                       <div class="chips">
@@ -491,14 +513,14 @@ const FLAG_OPTIONS = ['Something is wrong', "I don't understand", 'No', 'Yes'];
                       (keydown.arrowup)="$event.preventDefault(); kbMove(i, -1)" (keydown.arrowdown)="$event.preventDefault(); kbMove(i, 1)"
                       [attr.aria-label]="'Reorder question ' + (i + 1) + '. Drag, or use the up and down arrow keys'" title="Drag to reorder"><sh-icon name="menu-hamburger" [size]="20"/></button>
                     <span class="qn">{{ i + 1 }}</span>
-                    <p class="q-read">{{ q.text }}</p>
+                    <p class="q-read">@if (q.verbatim) { <span class="vb-pill" title="{{ presenterLabel() }} says &quot;I'm going to read this verbatim,&quot; then reads it word for word">Read verbatim</span> }@for (g of segs(q.text); track $index) {@if (g.tok) {<span class="mtok">{{ g.t }}</span>}@else{<ng-container>{{ g.t }}</ng-container>}}</p>
                     <div class="q-acts">
                       <button class="btn sm edit-q" (click)="startQEdit(q)" [disabled]="!!qEdit()" [attr.aria-label]="'Edit question ' + (i + 1)"><sh-icon name="pencil" [size]="14"/>Edit</button>
                       <button class="icon-btn q-del" [disabled]="!!qEdit()" (click)="removeQ(q.id)" [attr.aria-label]="'Remove question ' + (i + 1)" title="Remove question"><sh-icon name="trash" [size]="16"/></button>
                     </div>
                   </div>
                   <div class="q-meta">
-                    <span class="lbl-sm">Answer</span><span class="small">{{ answerLabel[q.answer] }}@if (q.flagOn) { <span class="muted"> · flags on "{{ q.flagOn }}"</span> }</span>
+                    <span class="lbl-sm">Answer</span><span class="small">{{ answerLabel[q.answer] }}@if (q.choices?.length) {<span>: {{ q.choices!.join(' / ') }}</span>}@if (q.flagOn) { <span class="muted"> · flags on "{{ q.flagOn }}"</span> }@if (q.optional) { <span class="muted"> · optional</span> }</span>
                   </div>
                   <div class="q-meta">
                     <span class="lbl-sm">Tags</span>
@@ -589,6 +611,21 @@ export class SetupComponent implements OnDestroy {
   answerTypes = Object.keys(ANSWER_LABEL) as AnswerType[];
   answerLabel = ANSWER_LABEL;
   flagOptions = FLAG_OPTIONS;
+  Math = Math;
+  lines(v: string) { return v.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 8); }
+  /** Split question text into plain runs and {merge} tokens, shown as the field they fill in. */
+  segs(text: string): { t: string; tok: boolean }[] {
+    const out: { t: string; tok: boolean }[] = [];
+    let last = 0;
+    for (const m of text.matchAll(/\{([a-z_]+)\}/g)) {
+      const k = m[1]; const label = k === 'presenter' ? this.presenterLabel() : MERGE_TOKENS[k] ? this.dealLabel(MERGE_TOKENS[k]) : null;
+      if (!label) continue;
+      if (m.index! > last) out.push({ t: text.slice(last, m.index), tok: false });
+      out.push({ t: label, tok: true }); last = m.index! + m[0].length;
+    }
+    if (last < text.length) out.push({ t: text.slice(last), tok: false });
+    return out;
+  }
   presenters = ORG.presenters;
   merge = ORG.mergeFields;
   otherFields = OTHER_MERGE;
@@ -642,7 +679,7 @@ export class SetupComponent implements OnDestroy {
   cancelQEdit() { this.qEdit.set(null); }
   saveQEdit() {
     const e = this.qEdit(); if (!e || !e.text.trim()) return;
-    this.updateQ(e.id, { text: e.text.trim(), answer: e.answer, flagOn: e.flagOn, tags: e.tags, filters: e.filters });
+    this.updateQ(e.id, { text: e.text.trim(), answer: e.answer, flagOn: e.flagOn, tags: e.tags, filters: e.filters, verbatim: e.verbatim, optional: e.optional, choices: e.answer === 'choice' ? e.choices : undefined });
     this.qEdit.set(null); this.s.toast('Question saved. Save the survey to publish your changes.');
   }
   // composer: pill input with quick actions

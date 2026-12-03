@@ -327,3 +327,12 @@ img.em-logo { width: 32px; height: 32px; border-radius: 8px; background: none; d
 .ql-acts { display: flex; gap: 4px; }
 .ql .ql-empty { display: block; text-align: center; }
 .icard-actions .grow { flex: 1; }
+
+/* Merge tokens, verbatim and options */
+.mtok { display: inline-block; padding: 0 6px; border-radius: 6px; background: var(--surface-brand-subtle); color: var(--text-brand); font-weight: 600; line-height: 1.5; }
+.vb-pill { display: inline-block; vertical-align: 1px; margin-right: 8px; padding: 2px 8px; border-radius: 999px; background: var(--surface-sunken); border: 1px solid var(--border-default); color: var(--text-strong); font: 600 11px/1.3 var(--font-sans); white-space: nowrap; }
+.tok-hint { margin: -4px 0 4px; }
+.q-opts { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 4px 0; }
+.chk { display: inline-flex; align-items: flex-start; gap: 8px; font-size: 14px; color: var(--text-strong); cursor: pointer; }
+.chk input { width: 16px; height: 16px; margin-top: 2px; accent-color: var(--text-link); }
+.chk .muted { display: block; }
