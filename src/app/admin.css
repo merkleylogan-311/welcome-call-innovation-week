@@ -378,3 +378,6 @@ svg .b.dim .xl { opacity: .5; }
 .info-tip .tip.wide { width: 260px; text-transform: none; letter-spacing: normal; display: grid; gap: 4px; }
 .tip-li { display: block; padding-left: 12px; position: relative; font-weight: 400; }
 .tip-li::before { content: ''; position: absolute; left: 2px; top: .6em; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+
+.search.calls-search { display: flex; margin: 0 0 12px; }
+.search.calls-search .inp { width: 100%; max-width: 560px; }

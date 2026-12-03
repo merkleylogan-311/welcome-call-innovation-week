@@ -12,10 +12,6 @@ import { buildXlsx } from './xlsx';
   template: `
   <header class="page-head">
     <div><h1>Welcome calls</h1><p class="muted">Flagged calls sort to the top. Open one to review the answers, transcript and recording.</p></div>
-    <div class="head-actions">
-      <label class="search wide"><sh-icon name="search" [size]="16"/>
-        <input class="inp" placeholder="Search name, city, rep or job type" [value]="s.query()" (input)="s.query.set($any($event.target).value)" aria-label="Search welcome calls"/></label>
-    </div>
   </header>
 
   <div class="scards" role="group" aria-label="Filter by status">
@@ -30,6 +26,9 @@ import { buildXlsx } from './xlsx';
   @if (s.statuses().length) {
     <p class="muted small sc-note">Showing {{ s.statuses().length }} of 5 statuses. Select more cards to add them, or <button class="link" (click)="s.statuses.set([]); page.set(0)">show all</button>.</p>
   }
+
+  <label class="search calls-search"><sh-icon name="search" [size]="16"/>
+    <input class="inp" placeholder="Search name, city, rep or job type" [value]="s.query()" (input)="s.query.set($any($event.target).value)" aria-label="Search welcome calls"/></label>
 
   @if (s.customer(); as k) {
     <div class="hist-bar" role="status">
